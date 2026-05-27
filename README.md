@@ -22,8 +22,8 @@ Giám sát nhiệt độ, độ ẩm đất, cường độ ánh sáng và đi�
 
 ```bash
 # Clone project
-git clone <repo-url>
-cd greensmart
+git clone https://github.com/Sole-nguyen/Web_IOT.git
+cd Web_IOT
 
 # Cài đặt dependencies
 npm install
