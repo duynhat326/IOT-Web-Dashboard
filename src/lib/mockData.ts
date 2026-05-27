@@ -1,0 +1,216 @@
+// ============================================================
+// GreenSmart — Mock Data
+// Dữ liệu mẫu để dashboard hoạt động ngay không cần Supabase
+// ============================================================
+
+import type { Sensor, Device, Plant, WeeklyData, SensorHistoryRow, Alert } from '../types';
+
+export const mockSensors: Sensor[] = [
+  {
+    id: 'sensor-1',
+    name: 'Nhiệt độ môi trường',
+    type: 'temperature',
+    value: 28.5,
+    unit: '°C',
+    area: 'Khu A',
+    status: 'online',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sensor-2',
+    name: 'Độ ẩm đất',
+    type: 'soil_moisture',
+    value: 65,
+    unit: '%',
+    area: 'Khu A',
+    status: 'online',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sensor-3',
+    name: 'Cường độ ánh sáng',
+    type: 'light',
+    value: 850,
+    unit: 'Lux',
+    area: 'Khu A',
+    status: 'online',
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'sensor-4',
+    name: 'Độ ẩm không khí',
+    type: 'air_humidity',
+    value: 72,
+    unit: '%',
+    area: 'Khu A',
+    status: 'online',
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+export const mockDevices: Device[] = [
+  {
+    id: 'dev-1',
+    name: 'ESP32 Gateway',
+    type: 'gateway',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-2',
+    name: 'Cảm biến DHT22',
+    type: 'sensor',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-3',
+    name: 'Cảm biến độ ẩm đất',
+    type: 'sensor',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-4',
+    name: 'Cảm biến ánh sáng GL5528',
+    type: 'sensor',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-5',
+    name: 'Máy bơm nước',
+    type: 'actuator',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-6',
+    name: 'Đèn quang hợp',
+    type: 'actuator',
+    status: 'online',
+    isOn: true,
+    area: 'Khu A',
+    lastSeen: new Date().toISOString(),
+  },
+  {
+    id: 'dev-7',
+    name: 'Quạt thông gió',
+    type: 'actuator',
+    status: 'standby',
+    isOn: false,
+    area: 'Khu A',
+    lastSeen: new Date(Date.now() - 300000).toISOString(),
+  },
+];
+
+export const mockPlants: Plant[] = [
+  {
+    id: 'plant-1',
+    name: 'Cà chua',
+    area: 'Khu A',
+    moisture: 62,
+    light: 820,
+    healthStatus: 'good',
+    note: 'Đang phát triển tốt, dự kiến thu hoạch sau 2 tuần.',
+    minMoisture: 40,
+    minLight: 500,
+    emoji: '🍅',
+  },
+  {
+    id: 'plant-2',
+    name: 'Rau cải',
+    area: 'Khu A',
+    moisture: 45,
+    light: 650,
+    healthStatus: 'needs_water',
+    note: 'Cần tăng tần suất tưới, lá hơi héo.',
+    minMoisture: 50,
+    minLight: 400,
+    emoji: '🥬',
+  },
+  {
+    id: 'plant-3',
+    name: 'Hoa hồng',
+    area: 'Khu B',
+    moisture: 55,
+    light: 350,
+    healthStatus: 'low_light',
+    note: 'Cần di chuyển đến vị trí có ánh sáng tốt hơn.',
+    minMoisture: 35,
+    minLight: 600,
+    emoji: '🌹',
+  },
+  {
+    id: 'plant-4',
+    name: 'Húng quế',
+    area: 'Khu B',
+    moisture: 58,
+    light: 780,
+    healthStatus: 'good',
+    note: 'Phát triển tốt, có thể thu hoạch lá.',
+    minMoisture: 30,
+    minLight: 400,
+    emoji: '🌿',
+  },
+];
+
+export const mockWeeklyData: WeeklyData[] = [
+  { day: 'T2', humidity: 65, temp: 28 },
+  { day: 'T3', humidity: 59, temp: 29 },
+  { day: 'T4', humidity: 80, temp: 27 },
+  { day: 'T5', humidity: 81, temp: 30 },
+  { day: 'T6', humidity: 56, temp: 31 },
+  { day: 'T7', humidity: 55, temp: 28 },
+  { day: 'CN', humidity: 60, temp: 26 },
+];
+
+export const mockSensorHistory: SensorHistoryRow[] = [
+  { time: '14:30', area: 'Khu A', temperature: 28.5, soilMoisture: 65, light: 850, status: 'Bình thường' },
+  { time: '14:25', area: 'Khu A', temperature: 28.3, soilMoisture: 64, light: 840, status: 'Bình thường' },
+  { time: '14:20', area: 'Khu B', temperature: 29.1, soilMoisture: 55, light: 720, status: 'Bình thường' },
+  { time: '14:15', area: 'Khu A', temperature: 28.7, soilMoisture: 63, light: 860, status: 'Bình thường' },
+  { time: '14:10', area: 'Khu B', temperature: 29.0, soilMoisture: 54, light: 710, status: 'Bình thường' },
+  { time: '14:05', area: 'Khu A', temperature: 28.4, soilMoisture: 66, light: 870, status: 'Bình thường' },
+  { time: '14:00', area: 'Khu A', temperature: 28.2, soilMoisture: 67, light: 880, status: 'Bình thường' },
+  { time: '13:55', area: 'Khu B', temperature: 29.3, soilMoisture: 52, light: 690, status: 'Cảnh báo' },
+  { time: '13:50', area: 'Khu A', temperature: 28.0, soilMoisture: 68, light: 890, status: 'Bình thường' },
+  { time: '13:45', area: 'Khu B', temperature: 29.5, soilMoisture: 50, light: 680, status: 'Cảnh báo' },
+];
+
+export const mockAlerts: Alert[] = [
+  {
+    id: 'alert-1',
+    type: 'moisture',
+    message: 'Độ ẩm đất Khu B giảm xuống dưới ngưỡng 35%',
+    severity: 'warning',
+    createdAt: new Date(Date.now() - 3600000).toISOString(),
+    resolved: false,
+  },
+  {
+    id: 'alert-2',
+    type: 'temperature',
+    message: 'Nhiệt độ Khu A vượt 32°C lúc 13:00',
+    severity: 'warning',
+    createdAt: new Date(Date.now() - 7200000).toISOString(),
+    resolved: true,
+  },
+  {
+    id: 'alert-3',
+    type: 'connection',
+    message: 'ESP32 Gateway mất kết nối trong 5 phút',
+    severity: 'critical',
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    resolved: true,
+  },
+];
