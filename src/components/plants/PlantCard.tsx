@@ -2,6 +2,8 @@ import type { Plant } from '../../types';
 
 interface PlantCardProps {
   plant: Plant;
+  soilMoisture?: number;
+  lightPercent?: number;
 }
 
 const healthLabels: Record<Plant['healthStatus'], { text: string; color: string; bg: string }> = {
@@ -11,7 +13,9 @@ const healthLabels: Record<Plant['healthStatus'], { text: string; color: string;
   critical: { text: 'Nguy hiểm', color: 'text-red-700', bg: 'bg-red-50' },
 };
 
-export default function PlantCard({ plant }: PlantCardProps) {
+export default function PlantCard({ plant, soilMoisture, lightPercent }: PlantCardProps) {
+  const liveMoisture = soilMoisture ?? plant.moisture;
+  const liveLight = lightPercent ?? plant.light;
   const health = healthLabels[plant.healthStatus];
 
   return (
@@ -32,11 +36,11 @@ export default function PlantCard({ plant }: PlantCardProps) {
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-blue-50 rounded-xl p-2.5">
             <p className="text-[10px] text-blue-500 font-medium">Độ ẩm đất</p>
-            <p className="text-lg font-bold text-blue-700">{plant.moisture}%</p>
+            <p className="text-lg font-bold text-blue-700">{liveMoisture}%</p>
           </div>
           <div className="bg-amber-50 rounded-xl p-2.5">
             <p className="text-[10px] text-amber-500 font-medium">Ánh sáng</p>
-            <p className="text-lg font-bold text-amber-700">{plant.light} Lux</p>
+            <p className="text-lg font-bold text-amber-700">{liveLight}%</p>
           </div>
         </div>
 

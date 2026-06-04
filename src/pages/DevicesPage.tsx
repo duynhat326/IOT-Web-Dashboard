@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Cpu,
   Thermometer,
@@ -6,7 +6,6 @@ import {
   Sun,
   Zap,
   Lightbulb,
-  Wind,
   Wifi,
   WifiOff,
   Settings2,
@@ -17,7 +16,10 @@ import ToggleSwitch from '../components/common/ToggleSwitch';
 import ToastContainer from '../components/common/ToastContainer';
 import { useDeviceControl } from '../hooks/useDeviceControl';
 import { useToast } from '../hooks/useToast';
-import type { ThresholdConfig, IrrigationMode } from '../types';
+import supabase from '../lib/supabase';
+import type { ThresholdConfig, IrrigationMode, GardenConfig } from '../types';
+
+const DEVICE_ID = 'garden_esp32_01';
 
 const deviceIcons: Record<string, React.ReactNode> = {
   'ESP32 Gateway': <Cpu size={20} className="text-emerald-600" />,
@@ -26,8 +28,14 @@ const deviceIcons: Record<string, React.ReactNode> = {
   'Cảm biến ánh sáng GL5528': <Sun size={20} className="text-amber-500" />,
   'Máy bơm nước': <Zap size={20} className="text-blue-600" />,
   'Đèn quang hợp': <Lightbulb size={20} className="text-amber-600" />,
-  'Quạt thông gió': <Wind size={20} className="text-gray-500" />,
 };
+
+function configToThresholds(config: GardenConfig): ThresholdConfig {
+  return {
+    pumpOnBelow: config.pump_on_below,
+    pumpOffAbove: config.pump_off_above,
+  };
+}
 
 export default function DevicesPage() {
   const { devices, toggleDevice, loading } = useDeviceControl();
@@ -36,30 +44,103 @@ export default function DevicesPage() {
   const [irrigationModes, setIrrigationModes] = useState<IrrigationMode[]>([
     { id: 'manual', name: 'Manual', description: 'Điều khiển thủ công bằng tay', active: false },
     { id: 'auto', name: 'Auto', description: 'Tự động theo ngưỡng độ ẩm', active: true },
-    { id: 'smart', name: 'Smart AI', description: 'Dự đoán thông minh bằng AI', active: false },
   ]);
 
   const [thresholds, setThresholds] = useState<ThresholdConfig>({
     pumpOnBelow: 35,
     pumpOffAbove: 65,
-    lightOnBelow: 400,
-    fanOnAbove: 32,
   });
+  const [savingConfig, setSavingConfig] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    supabase
+      .from('garden_config')
+      .select('*')
+      .eq('device_id', DEVICE_ID)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+
+        if (error) {
+          console.warn('Unable to load garden config:', error);
+          addToast('Không thể tải cấu hình tưới.', 'error');
+          return;
+        }
+
+        if (data) {
+          const config = data as GardenConfig;
+          setThresholds(configToThresholds(config));
+          setIrrigationModes((prev) =>
+            prev.map((mode) => ({ ...mode, active: mode.id === config.irrigation_mode }))
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [addToast]);
+
+  const saveGardenConfig = async (modeId: string, nextThresholds: ThresholdConfig) => {
+    setSavingConfig(true);
+
+    const { error } = await supabase.from('garden_config').upsert({
+      device_id: DEVICE_ID,
+      irrigation_mode: modeId,
+      pump_on_below: nextThresholds.pumpOnBelow,
+      pump_off_above: nextThresholds.pumpOffAbove,
+      updated_at: new Date().toISOString(),
+    });
+
+    setSavingConfig(false);
+
+    if (error) {
+      console.warn('Unable to save garden config:', error);
+      addToast('Không thể lưu cấu hình tưới.', 'error');
+      return false;
+    }
+
+    return true;
+  };
+
+  const activeModeId = irrigationModes.find((mode) => mode.active)?.id ?? 'auto';
 
   const handleToggle = async (id: string) => {
     const device = devices.find((d) => d.id === id);
-    if (device) {
-      await toggleDevice(id);
-      addToast(`${device.name} đã ${device.isOn ? 'tắt' : 'bật'}`, 'success');
+    if (!device) return;
+
+    if (activeModeId !== 'manual') {
+      addToast('Chuyển sang chế độ Manual để điều khiển thiết bị.', 'info');
+      return;
     }
+
+    await toggleDevice(id);
+    addToast(`${device.name} đã ${device.isOn ? 'tắt' : 'bật'}`, 'success');
   };
 
-  const handleModeChange = (modeId: string) => {
-    setIrrigationModes((prev) =>
-      prev.map((m) => ({ ...m, active: m.id === modeId }))
-    );
+  const handleModeChange = async (modeId: string) => {
+    const previousModeId = activeModeId;
+
+    setIrrigationModes((prev) => prev.map((mode) => ({ ...mode, active: mode.id === modeId })));
+
+    const saved = await saveGardenConfig(modeId, thresholds);
+    if (!saved) {
+      setIrrigationModes((prev) => prev.map((mode) => ({ ...mode, active: mode.id === previousModeId })));
+      return;
+    }
+
     const mode = irrigationModes.find((m) => m.id === modeId);
     addToast(`Đã chuyển sang chế độ ${mode?.name}`, 'info');
+  };
+
+  const handleThresholdInput = (key: keyof ThresholdConfig, value: number) => {
+    setThresholds((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleThresholdSave = async () => {
+    await saveGardenConfig(activeModeId, thresholds);
   };
 
   return (
@@ -115,7 +196,8 @@ export default function DevicesPage() {
             <button
               key={mode.id}
               onClick={() => handleModeChange(mode.id)}
-              className={`p-4 rounded-xl border-2 text-left transition-all duration-200 ${
+              disabled={savingConfig}
+              className={`p-4 rounded-xl border-2 text-left transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed ${
                 mode.active
                   ? 'border-emerald-500 bg-emerald-50'
                   : 'border-gray-100 hover:border-gray-200 bg-white'
@@ -149,8 +231,11 @@ export default function DevicesPage() {
             <input
               type="number"
               value={thresholds.pumpOnBelow}
-              onChange={(e) => setThresholds({ ...thresholds, pumpOnBelow: Number(e.target.value) })}
-              className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
+              onChange={(e) => handleThresholdInput('pumpOnBelow', Number(e.target.value))}
+              onBlur={handleThresholdSave}
+              onKeyDown={(e) => e.key === 'Enter' && handleThresholdSave()}
+              disabled={savingConfig}
+              className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-60"
             />
           </div>
           <div className="bg-blue-50 rounded-xl p-4">
@@ -160,30 +245,11 @@ export default function DevicesPage() {
             <input
               type="number"
               value={thresholds.pumpOffAbove}
-              onChange={(e) => setThresholds({ ...thresholds, pumpOffAbove: Number(e.target.value) })}
-              className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
-            />
-          </div>
-          <div className="bg-amber-50 rounded-xl p-4">
-            <label className="block text-xs font-semibold text-amber-700 mb-2">
-              💡 Bật đèn khi ánh sáng &lt; (Lux)
-            </label>
-            <input
-              type="number"
-              value={thresholds.lightOnBelow}
-              onChange={(e) => setThresholds({ ...thresholds, lightOnBelow: Number(e.target.value) })}
-              className="w-full px-3 py-2 border border-amber-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-300"
-            />
-          </div>
-          <div className="bg-rose-50 rounded-xl p-4">
-            <label className="block text-xs font-semibold text-rose-700 mb-2">
-              🌡️ Bật quạt khi nhiệt độ &gt; (°C)
-            </label>
-            <input
-              type="number"
-              value={thresholds.fanOnAbove}
-              onChange={(e) => setThresholds({ ...thresholds, fanOnAbove: Number(e.target.value) })}
-              className="w-full px-3 py-2 border border-rose-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-300"
+              onChange={(e) => handleThresholdInput('pumpOffAbove', Number(e.target.value))}
+              onBlur={handleThresholdSave}
+              onKeyDown={(e) => e.key === 'Enter' && handleThresholdSave()}
+              disabled={savingConfig}
+              className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:opacity-60"
             />
           </div>
         </div>

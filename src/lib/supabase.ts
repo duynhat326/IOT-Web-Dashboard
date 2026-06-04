@@ -1,29 +1,33 @@
 // ============================================================
 // GreenSmart — Supabase Client
-// Kết nối Supabase hoặc fallback sang mock mode
+// Kết nối Supabase
 // ============================================================
 // Hướng dẫn: Tạo file .env tại root project với nội dung:
 //   VITE_SUPABASE_URL=https://your-project.supabase.co
 //   VITE_SUPABASE_ANON_KEY=your-anon-key
-// Nếu không có .env, app sẽ chạy ở mock mode với dữ liệu giả lập.
 // ============================================================
 
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-let supabase: SupabaseClient | null = null;
-
-if (
-  supabaseUrl &&
-  supabaseAnonKey &&
-  supabaseUrl !== 'your_supabase_project_url' &&
-  supabaseAnonKey !== 'your_supabase_anon_key'
-) {
-  supabase = createClient(supabaseUrl, supabaseAnonKey);
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.');
 }
 
-export const isSupabaseConfigured = (): boolean => supabase !== null;
+const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+  realtime: {
+    params: {
+      eventsPerSecond: 10,
+    },
+  },
+});
+
+export const isSupabaseConfigured = (): boolean => true;
 
 export default supabase;

@@ -78,12 +78,32 @@ export interface IrrigationMode {
 export interface ThresholdConfig {
   pumpOnBelow: number;
   pumpOffAbove: number;
-  lightOnBelow: number;
-  fanOnAbove: number;
+}
+
+export interface GardenConfig {
+  device_id: string;
+  irrigation_mode: 'manual' | 'auto';
+  pump_on_below: number;
+  pump_off_above: number;
+  updated_at: string;
 }
 
 export interface ToastMessage {
   id: string;
   message: string;
   type: 'success' | 'error' | 'info';
+}
+
+export interface GardenLog {
+  id: string;
+  created_at: string;
+  device_id: string;
+  soil_raw: number | null;
+  soil_percent: number | null;
+  ldr_raw: number | null;
+  light_percent: number | null;
+  temperature: number | null;
+  humidity: number | null;
+  pump_state: boolean | null;
+  led_state: boolean | null;
 }

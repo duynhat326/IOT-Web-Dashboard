@@ -1,17 +1,101 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Thermometer, Droplets, Zap, TrendingDown } from 'lucide-react';
 import Card from '../components/common/Card';
 import SensorChart from '../components/charts/SensorChart';
-import { mockWeeklyData, mockSensorHistory } from '../lib/mockData';
+import supabase from '../lib/supabase';
+import type { GardenLog, SensorHistoryRow, WeeklyData } from '../types';
+
+const DEVICE_ID = 'garden_esp32_01';
+
+function formatTime(value: string) {
+  return new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function statusFromLog(log: GardenLog) {
+  if ((log.soil_percent ?? 0) < 35 || (log.temperature ?? 0) > 32) return 'Cảnh báo';
+  return 'Bình thường';
+}
+
+function historyFromLogs(logs: GardenLog[]): SensorHistoryRow[] {
+  return logs.map((log) => ({
+    time: formatTime(log.created_at),
+    area: 'Khu A',
+    temperature: Number(log.temperature ?? 0),
+    soilMoisture: Number(log.soil_percent ?? 0),
+    light: Number(log.light_percent ?? 0),
+    status: statusFromLog(log),
+  }));
+}
+
+function chartFromLogs(logs: GardenLog[]): WeeklyData[] {
+  return logs
+    .slice()
+    .reverse()
+    .map((log) => ({
+      day: formatTime(log.created_at),
+      humidity: Number(log.soil_percent ?? 0),
+      temp: Number(log.temperature ?? 0),
+    }));
+}
 
 type TimeFilter = '24h' | '7d' | '30d';
 
+function startDateForFilter(filter: TimeFilter) {
+  const date = new Date();
+  date.setHours(date.getHours() - (filter === '24h' ? 24 : filter === '7d' ? 24 * 7 : 24 * 30));
+  return date.toISOString();
+}
+
 export default function AnalyticsPage() {
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('7d');
+  const [logs, setLogs] = useState<GardenLog[]>([]);
+  const [wateringCount, setWateringCount] = useState(0);
 
-  // Calculate averages from mock data
-  const avgTemp = (mockWeeklyData.reduce((sum, d) => sum + d.temp, 0) / mockWeeklyData.length).toFixed(1);
-  const avgHumidity = (mockWeeklyData.reduce((sum, d) => sum + d.humidity, 0) / mockWeeklyData.length).toFixed(0);
+  useEffect(() => {
+    const startDate = startDateForFilter(timeFilter);
+
+    supabase
+      .from('garden_logs')
+      .select('*')
+      .eq('device_id', DEVICE_ID)
+      .gte('created_at', startDate)
+      .order('created_at', { ascending: false })
+      .limit(timeFilter === '24h' ? 48 : timeFilter === '7d' ? 96 : 180)
+      .then(({ data, error }) => {
+        if (error) {
+          console.warn('Unable to load garden log history:', error);
+          return;
+        }
+
+        setLogs((data ?? []) as GardenLog[]);
+      });
+
+    supabase
+      .from('garden_watering_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('device_id', DEVICE_ID)
+      .gte('created_at', startDate)
+      .then(({ count, error }) => {
+        if (error) {
+          console.warn('Unable to load watering event count:', error);
+          return;
+        }
+
+        setWateringCount(count ?? 0);
+      });
+  }, [timeFilter]);
+
+  const chartData = logs.length > 0 ? chartFromLogs(logs) : [];
+  const sensorHistory = logs.length > 0 ? historyFromLogs(logs).slice(0, 10) : [];
+
+  const avgTemp = useMemo(
+    () => (chartData.length > 0 ? (chartData.reduce((sum, d) => sum + d.temp, 0) / chartData.length).toFixed(1) : '0.0'),
+    [chartData]
+  );
+  const avgHumidity = useMemo(
+    () => (chartData.length > 0 ? (chartData.reduce((sum, d) => sum + d.humidity, 0) / chartData.length).toFixed(0) : '0'),
+    [chartData]
+  );
 
   const stats = [
     {
@@ -27,14 +111,14 @@ export default function AnalyticsPage() {
       bg: 'bg-blue-50',
     },
     {
-      label: 'Số lần tưới tự động',
-      value: '12 lần',
+      label: 'Số lần tưới',
+      value: `${wateringCount} lần`,
       icon: <Zap size={18} className="text-amber-500" />,
       bg: 'bg-amber-50',
     },
     {
       label: 'Tiết kiệm nước',
-      value: '~38%',
+      value: 'Chưa có dữ liệu',
       icon: <TrendingDown size={18} className="text-emerald-500" />,
       bg: 'bg-emerald-50',
     },
@@ -68,7 +152,7 @@ export default function AnalyticsPage() {
         <h3 className="text-base font-bold text-gray-900 mb-5">
           Biểu đồ biến thiên Nhiệt độ & Độ ẩm ({timeFilter === '24h' ? '24 giờ qua' : timeFilter === '7d' ? '7 ngày qua' : '30 ngày qua'})
         </h3>
-        <SensorChart data={mockWeeklyData} />
+        {chartData.length > 0 ? <SensorChart data={chartData} /> : <p className="text-sm text-gray-400">Chưa có dữ liệu lịch sử cảm biến.</p>}
       </Card>
 
       {/* Stats Grid */}
@@ -91,8 +175,9 @@ export default function AnalyticsPage() {
       {/* Sensor History Table */}
       <Card>
         <h3 className="text-base font-bold text-gray-900 mb-4">Lịch sử dữ liệu cảm biến</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        {sensorHistory.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100">
                 <th className="text-left py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Thời gian</th>
@@ -104,13 +189,13 @@ export default function AnalyticsPage() {
               </tr>
             </thead>
             <tbody>
-              {mockSensorHistory.map((row, i) => (
+              {sensorHistory.map((row, i) => (
                 <tr key={i} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
                   <td className="py-3 px-3 font-medium text-gray-700">{row.time}</td>
                   <td className="py-3 px-3 text-gray-600">{row.area}</td>
                   <td className="py-3 px-3 text-gray-600">{row.temperature}°C</td>
                   <td className="py-3 px-3 text-gray-600">{row.soilMoisture}%</td>
-                  <td className="py-3 px-3 text-gray-600">{row.light} Lux</td>
+                  <td className="py-3 px-3 text-gray-600">{row.light}%</td>
                   <td className="py-3 px-3">
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -125,8 +210,11 @@ export default function AnalyticsPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-gray-400">Chưa có bản ghi cảm biến nào.</p>
+        )}
       </Card>
     </div>
   );

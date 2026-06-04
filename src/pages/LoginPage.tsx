@@ -24,11 +24,7 @@ export default function LoginPage() {
     // Simulate login delay
     await new Promise((r) => setTimeout(r, 800));
 
-    // Demo credentials or any credentials when no Supabase
-    if (
-      (email === 'admin@greensmart.local' && password === '123456') ||
-      (email && password)
-    ) {
+    if (email === 'admin@greensmart.local' && password === '123456') {
       localStorage.setItem('greensmart_auth', JSON.stringify({ email, loggedInAt: new Date().toISOString() }));
       navigate('/app/overview');
     } else {

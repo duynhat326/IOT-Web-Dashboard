@@ -1,110 +1,132 @@
 // ============================================================
 // GreenSmart — useRealtimeSensors Hook
 // Subscribe dữ liệu cảm biến realtime từ Supabase
-// hoặc giả lập dữ liệu khi chạy mock mode
 // ============================================================
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { Sensor } from '../types';
-import { mockSensors } from '../lib/mockData';
-import supabase, { isSupabaseConfigured } from '../lib/supabase';
+import { useEffect, useId, useState } from 'react';
+import type { GardenLog, Sensor } from '../types';
+import supabase from '../lib/supabase';
+
+const DEVICE_ID = 'garden_esp32_01';
 
 interface UseRealtimeSensorsReturn {
   sensors: Sensor[];
   isConnected: boolean;
   lastUpdated: Date;
-  mode: 'supabase' | 'mock';
+  mode: 'supabase';
 }
 
-function randomInRange(min: number, max: number, decimals = 1): number {
-  const val = Math.random() * (max - min) + min;
-  return parseFloat(val.toFixed(decimals));
+function sensorStatus(createdAt: string): Sensor['status'] {
+  return Date.now() - new Date(createdAt).getTime() > 120000 ? 'warning' : 'online';
+}
+
+function sensorsFromLog(log: GardenLog): Sensor[] {
+  const updatedAt = log.created_at;
+  const status = sensorStatus(updatedAt);
+
+  return [
+    {
+      id: 'sensor-temperature',
+      name: 'Nhiệt độ môi trường',
+      type: 'temperature',
+      value: Number(log.temperature ?? 0),
+      unit: '°C',
+      area: 'Khu A',
+      status,
+      updatedAt,
+    },
+    {
+      id: 'sensor-soil',
+      name: 'Độ ẩm đất',
+      type: 'soil_moisture',
+      value: Number(log.soil_percent ?? 0),
+      unit: '%',
+      area: 'Khu A',
+      status,
+      updatedAt,
+    },
+    {
+      id: 'sensor-light',
+      name: 'Cường độ ánh sáng',
+      type: 'light',
+      value: Number(log.light_percent ?? 0),
+      unit: '%',
+      area: 'Khu A',
+      status,
+      updatedAt,
+    },
+    {
+      id: 'sensor-humidity',
+      name: 'Độ ẩm không khí',
+      type: 'air_humidity',
+      value: Number(log.humidity ?? 0),
+      unit: '%',
+      area: 'Khu A',
+      status,
+      updatedAt,
+    },
+  ];
 }
 
 export function useRealtimeSensors(): UseRealtimeSensorsReturn {
-  const [sensors, setSensors] = useState<Sensor[]>(mockSensors);
-  const [isConnected, setIsConnected] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState(new Date());
-  const mode = isSupabaseConfigured() ? 'supabase' : 'mock';
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const simulateMockData = useCallback(() => {
-    setSensors((prev) =>
-      prev.map((sensor) => {
-        let newValue = sensor.value;
-        switch (sensor.type) {
-          case 'temperature':
-            newValue = randomInRange(26, 32);
-            break;
-          case 'soil_moisture':
-            newValue = randomInRange(45, 80, 0);
-            break;
-          case 'light':
-            newValue = randomInRange(300, 1000, 0);
-            break;
-          case 'air_humidity':
-            newValue = randomInRange(55, 85, 0);
-            break;
-        }
-        return {
-          ...sensor,
-          value: newValue,
-          updatedAt: new Date().toISOString(),
-        };
-      })
-    );
-    setLastUpdated(new Date());
-  }, []);
+  const [sensors, setSensors] = useState<Sensor[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(new Date(0));
+  const mode = 'supabase' as const;
+  const channelId = useId();
 
   useEffect(() => {
-    if (mode === 'supabase' && supabase) {
-      // Subscribe to realtime sensor_readings table
-      const channel = supabase
-        .channel('sensor-realtime')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'sensor_readings' },
-          (payload) => {
-            const data = payload.new as Record<string, unknown>;
-            if (data) {
-              setSensors((prev) =>
-                prev.map((sensor) => {
-                  if (sensor.type === 'temperature' && data.temperature) {
-                    return { ...sensor, value: Number(data.temperature), updatedAt: new Date().toISOString() };
-                  }
-                  if (sensor.type === 'soil_moisture' && data.soil_moisture) {
-                    return { ...sensor, value: Number(data.soil_moisture), updatedAt: new Date().toISOString() };
-                  }
-                  if (sensor.type === 'light' && data.light_lux) {
-                    return { ...sensor, value: Number(data.light_lux), updatedAt: new Date().toISOString() };
-                  }
-                  if (sensor.type === 'air_humidity' && data.air_humidity) {
-                    return { ...sensor, value: Number(data.air_humidity), updatedAt: new Date().toISOString() };
-                  }
-                  return sensor;
-                })
-              );
-              setLastUpdated(new Date());
-            }
-          }
-        )
-        .subscribe((status) => {
-          setIsConnected(status === 'SUBSCRIBED');
-        });
+    let active = true;
 
-      return () => {
-        supabase!.removeChannel(channel);
-      };
-    } else {
-      // Mock mode: simulate data every 3 seconds
-      setIsConnected(true);
-      intervalRef.current = setInterval(simulateMockData, 3000);
+    supabase
+      .from('garden_logs')
+      .select('*')
+      .eq('device_id', DEVICE_ID)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
 
-      return () => {
-        if (intervalRef.current) clearInterval(intervalRef.current);
-      };
-    }
-  }, [mode, simulateMockData]);
+        if (error) {
+          console.warn('Unable to load latest garden log:', error);
+          setIsConnected(false);
+          return;
+        }
+
+        if (data) {
+          setSensors(sensorsFromLog(data as GardenLog));
+          setLastUpdated(new Date(data.created_at));
+        } else {
+          setSensors([]);
+        }
+      });
+
+    const channel = supabase
+      .channel(`garden-logs-realtime-${channelId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'garden_logs',
+          filter: `device_id=eq.${DEVICE_ID}`,
+        },
+        (payload) => {
+          const data = payload.new as GardenLog;
+          setSensors(sensorsFromLog(data));
+          setLastUpdated(new Date(data.created_at));
+        }
+      )
+      .subscribe((status) => {
+        setIsConnected(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [channelId]);
 
   return { sensors, isConnected, lastUpdated, mode };
 }

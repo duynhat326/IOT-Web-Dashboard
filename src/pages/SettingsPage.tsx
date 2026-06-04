@@ -61,14 +61,14 @@ export default function SettingsPage() {
             <div>
               <p className="text-sm font-medium text-gray-700">Realtime Status</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                {supabaseActive ? 'Đang kết nối' : 'Mock mode (dữ liệu giả lập)'}
+                {supabaseActive ? 'Đang kết nối' : 'Chưa cấu hình'}
               </p>
             </div>
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
               supabaseActive ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
             }`}>
               <span className={`w-1.5 h-1.5 rounded-full ${supabaseActive ? 'bg-emerald-500' : 'bg-amber-500'} pulse-dot`} />
-              {supabaseActive ? 'Connected' : 'Mock Mode'}
+              {supabaseActive ? 'Connected' : 'Not configured'}
             </span>
           </div>
           <div className="flex items-center justify-between py-2.5 px-4 bg-gray-50 rounded-xl">
@@ -85,9 +85,9 @@ export default function SettingsPage() {
 
           {!supabaseActive && (
             <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mt-2">
-              <p className="text-xs font-semibold text-amber-700 mb-1">⚠️ Chạy ở Mock Mode</p>
+              <p className="text-xs font-semibold text-amber-700 mb-1">⚠️ Chưa cấu hình Supabase</p>
               <p className="text-xs text-amber-600">
-                Tạo file <code className="bg-amber-100 px-1 rounded">.env</code> với VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY để kết nối Supabase thật.
+                Tạo file <code className="bg-amber-100 px-1 rounded">.env</code> với VITE_SUPABASE_URL và VITE_SUPABASE_ANON_KEY để kết nối Supabase.
               </p>
               <a
                 href="https://supabase.com/dashboard"

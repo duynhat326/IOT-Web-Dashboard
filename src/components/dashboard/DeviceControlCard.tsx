@@ -1,6 +1,6 @@
 import Card from '../common/Card';
 import ToggleSwitch from '../common/ToggleSwitch';
-import { Droplets, Wind, Lightbulb } from 'lucide-react';
+import { Droplets, Lightbulb } from 'lucide-react';
 import type { Device } from '../../types';
 
 interface DeviceControlCardProps {
@@ -11,7 +11,6 @@ interface DeviceControlCardProps {
 
 const deviceIcons: Record<string, React.ReactNode> = {
   'Máy bơm nước': <Droplets size={18} className="text-blue-500" />,
-  'Quạt thông gió': <Wind size={18} className="text-gray-500" />,
   'Đèn quang hợp': <Lightbulb size={18} className="text-amber-500" />,
 };
 

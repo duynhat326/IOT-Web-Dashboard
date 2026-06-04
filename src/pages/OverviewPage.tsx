@@ -17,6 +17,15 @@ export default function OverviewPage() {
   const moisture = sensors.find((s) => s.type === 'soil_moisture');
   const light = sensors.find((s) => s.type === 'light');
 
+  const moistureValue = moisture?.value ?? 0;
+  const tempValue = temp?.value ?? 0;
+  const lightValue = light?.value ?? 0;
+  const recommendation = [
+    moistureValue < 35 ? 'Độ ẩm đất thấp, nên bật bơm hoặc kiểm tra hệ thống tưới.' : 'Độ ẩm đất đang trong ngưỡng an toàn.',
+    tempValue > 32 ? 'Nhiệt độ cao, cần tăng thông gió cho khu vực trồng.' : 'Nhiệt độ môi trường phù hợp cho cây trồng Khu A.',
+    lightValue < 40 ? 'Ánh sáng thấp, có thể bật đèn hỗ trợ.' : 'Ánh sáng hiện tại đủ cho khu vực cảm biến.',
+  ].join(' ');
+
   const handleToggle = async (id: string) => {
     const device = devices.find((d) => d.id === id);
     if (device) {
@@ -51,7 +60,7 @@ export default function OverviewPage() {
         <MetricCard
           title="Cường độ ánh sáng"
           value={light?.value ?? 850}
-          unit="Lux"
+          unit="%"
           icon={<Sun size={22} className="text-amber-500" />}
           iconBgColor="#fff8e1"
         />
@@ -74,12 +83,11 @@ export default function OverviewPage() {
             <Sparkles size={20} className="text-violet-500" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-gray-900 mb-1">Khuyến nghị AI</h3>
+            <h3 className="text-sm font-bold text-gray-900 mb-1">Khuyến nghị theo cảm biến</h3>
             <p className="text-sm text-gray-500 leading-relaxed">
-              Độ ẩm đất đang ổn định ở mức <strong className="text-gray-700">{moisture?.value ?? 65}%</strong>. 
-              Dự kiến không cần tưới trong <strong className="text-gray-700">2 giờ tới</strong>. 
-              Nhiệt độ môi trường trong ngưỡng lý tưởng cho cây trồng Khu A. 
-              Cường độ ánh sáng đủ cho quá trình quang hợp.
+              Dữ liệu hiện tại: <strong className="text-gray-700">{moistureValue}% độ ẩm đất</strong>,{' '}
+              <strong className="text-gray-700">{tempValue}°C</strong>,{' '}
+              <strong className="text-gray-700">{lightValue}% ánh sáng</strong>. {recommendation}
             </p>
           </div>
         </div>

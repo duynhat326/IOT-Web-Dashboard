@@ -48,9 +48,10 @@ export default function SensorChart({ data }: SensorChartProps) {
             padding: '10px 14px',
           }}
           labelStyle={{ fontWeight: 600, color: '#374151', marginBottom: 4 }}
-          formatter={(value: number, name: string) => {
-            if (name === 'humidity') return [`${value} %`, 'Độ ẩm đất'];
-            return [`${value} °C`, 'Nhiệt độ'];
+          formatter={(value, name) => {
+            const numericValue = Number(value ?? 0);
+            if (name === 'humidity') return [`${numericValue} %`, 'Độ ẩm đất'];
+            return [`${numericValue} °C`, 'Nhiệt độ'];
           }}
         />
         <Legend

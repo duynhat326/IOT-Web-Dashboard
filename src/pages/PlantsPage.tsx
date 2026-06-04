@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import PlantCard from '../components/plants/PlantCard';
-import { mockPlants } from '../lib/mockData';
+import { useRealtimeSensors } from '../hooks/useRealtimeSensors';
 import type { Plant } from '../types';
 
 export default function PlantsPage() {
-  const [plants, setPlants] = useState<Plant[]>(mockPlants);
+  const { sensors } = useRealtimeSensors();
+  const soilMoisture = sensors.find((sensor) => sensor.type === 'soil_moisture')?.value;
+  const lightPercent = sensors.find((sensor) => sensor.type === 'light')?.value;
+  const [plants, setPlants] = useState<Plant[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({
     name: '',
@@ -23,13 +26,13 @@ export default function PlantsPage() {
       id: `plant-${Date.now()}`,
       name: form.name,
       area: form.area,
-      moisture: Math.floor(Math.random() * 30) + 40,
-      light: Math.floor(Math.random() * 500) + 400,
+      moisture: 0,
+      light: 0,
       healthStatus: 'good',
       note: form.note,
       minMoisture: form.minMoisture,
       minLight: form.minLight,
-      emoji: ['🌱', '🌿', '🌻', '🌾', '🍃'][Math.floor(Math.random() * 5)],
+      emoji: '🌱',
     };
 
     setPlants((prev) => [...prev, newPlant]);
@@ -54,11 +57,13 @@ export default function PlantsPage() {
       </div>
 
       {/* Plant Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {plants.map((plant) => (
-          <PlantCard key={plant.id} plant={plant} />
-        ))}
-      </div>
+      {plants.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {plants.map((plant) => (
+            <PlantCard key={plant.id} plant={plant} soilMoisture={soilMoisture} lightPercent={lightPercent} />
+          ))}
+        </div>
+      ) : null}
 
       {/* Empty State */}
       {plants.length === 0 && (
@@ -122,7 +127,7 @@ export default function PlantsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Ngưỡng sáng tối thiểu (Lux)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Ngưỡng sáng tối thiểu (%)</label>
                   <input
                     type="number"
                     value={form.minLight}
