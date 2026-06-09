@@ -35,6 +35,7 @@ function chartFromLogs(logs: GardenLog[]): WeeklyData[] {
       day: formatTime(log.created_at),
       humidity: Number(log.soil_percent ?? 0),
       temp: Number(log.temperature ?? 0),
+      airHumidity: Number(log.humidity ?? 0),
     }));
 }
 
@@ -150,7 +151,7 @@ export default function AnalyticsPage() {
       {/* Chart */}
       <Card>
         <h3 className="text-base font-bold text-gray-900 mb-5">
-          Biểu đồ biến thiên Nhiệt độ & Độ ẩm ({timeFilter === '24h' ? '24 giờ qua' : timeFilter === '7d' ? '7 ngày qua' : '30 ngày qua'})
+          Biểu đồ biến thiên Nhiệt độ, Độ ẩm đất & Độ ẩm không khí ({timeFilter === '24h' ? '24 giờ qua' : timeFilter === '7d' ? '7 ngày qua' : '30 ngày qua'})
         </h3>
         {chartData.length > 0 ? <SensorChart data={chartData} /> : <p className="text-sm text-gray-400">Chưa có dữ liệu lịch sử cảm biến.</p>}
       </Card>

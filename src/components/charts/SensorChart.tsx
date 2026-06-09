@@ -24,6 +24,10 @@ export default function SensorChart({ data }: SensorChartProps) {
             <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15} />
             <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.01} />
           </linearGradient>
+          <linearGradient id="airHumidityGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.12} />
+            <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.01} />
+          </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
         <XAxis
@@ -37,7 +41,7 @@ export default function SensorChart({ data }: SensorChartProps) {
           axisLine={false}
           tickLine={false}
           tick={{ fill: '#9ca3af', fontSize: 12 }}
-          domain={[20, 90]}
+          domain={[0, 100]}
         />
         <Tooltip
           contentStyle={{
@@ -51,6 +55,7 @@ export default function SensorChart({ data }: SensorChartProps) {
           formatter={(value, name) => {
             const numericValue = Number(value ?? 0);
             if (name === 'humidity') return [`${numericValue} %`, 'Độ ẩm đất'];
+            if (name === 'airHumidity') return [`${numericValue} %`, 'Độ ẩm không khí'];
             return [`${numericValue} °C`, 'Nhiệt độ'];
           }}
         />
@@ -59,7 +64,11 @@ export default function SensorChart({ data }: SensorChartProps) {
           iconType="plainline"
           formatter={(value: string) => (
             <span className="text-xs text-gray-500 font-medium">
-              {value === 'humidity' ? 'Độ ẩm đất (%)' : 'Nhiệt độ (°C)'}
+              {value === 'humidity'
+                ? 'Độ ẩm đất (%)'
+                : value === 'airHumidity'
+                ? 'Độ ẩm không khí (%)'
+                : 'Nhiệt độ (°C)'}
             </span>
           )}
         />
@@ -70,6 +79,15 @@ export default function SensorChart({ data }: SensorChartProps) {
           strokeWidth={2.5}
           fill="url(#humidityGrad)"
           dot={{ r: 4, fill: '#3b82f6', stroke: '#fff', strokeWidth: 2 }}
+          activeDot={{ r: 6 }}
+        />
+        <Area
+          type="monotone"
+          dataKey="airHumidity"
+          stroke="#8b5cf6"
+          strokeWidth={2.5}
+          fill="url(#airHumidityGrad)"
+          dot={{ r: 4, fill: '#8b5cf6', stroke: '#fff', strokeWidth: 2 }}
           activeDot={{ r: 6 }}
         />
         <Line

@@ -48,6 +48,7 @@ export interface WeeklyData {
   day: string;
   humidity: number;
   temp: number;
+  airHumidity: number;
 }
 
 export interface SensorHistoryRow {
