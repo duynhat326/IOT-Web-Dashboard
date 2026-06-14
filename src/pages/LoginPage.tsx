@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Leaf, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -20,18 +22,15 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    const { error: signInError } = await signIn(email.trim(), password);
+    setLoading(false);
 
-    // Simulate login delay
-    await new Promise((r) => setTimeout(r, 800));
-
-    if (email === 'admin@greensmart.local' && password === '123456') {
-      localStorage.setItem('greensmart_auth', JSON.stringify({ email, loggedInAt: new Date().toISOString() }));
-      navigate('/app/overview');
-    } else {
-      setError('Email hoặc mật khẩu không đúng.');
+    if (signInError) {
+      setError(signInError);
+      return;
     }
 
-    setLoading(false);
+    navigate('/app/overview', { replace: true });
   };
 
   return (
@@ -65,9 +64,10 @@ export default function LoginPage() {
                 <input
                   id="login-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@greensmart.local"
+                  placeholder="ban@example.com"
                   className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all"
                 />
               </div>
@@ -83,6 +83,7 @@ export default function LoginPage() {
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••"
@@ -119,18 +120,12 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Demo credentials */}
-          <div className="mt-6 bg-emerald-50 rounded-xl p-4 border border-emerald-100">
-            <p className="text-xs font-semibold text-emerald-700 mb-1.5">🔑 Tài khoản demo</p>
-            <div className="text-xs text-emerald-600 space-y-0.5">
-              <p>
-                Email: <code className="bg-emerald-100 px-1.5 py-0.5 rounded font-mono">admin@greensmart.local</code>
-              </p>
-              <p>
-                Mật khẩu: <code className="bg-emerald-100 px-1.5 py-0.5 rounded font-mono">123456</code>
-              </p>
-            </div>
-          </div>
+          <p className="text-center text-sm text-gray-500 mt-6">
+            Chưa có tài khoản?{' '}
+            <Link to="/signup" className="text-emerald-600 font-semibold hover:text-emerald-700">
+              Đăng ký ngay
+            </Link>
+          </p>
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">

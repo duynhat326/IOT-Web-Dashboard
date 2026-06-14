@@ -8,6 +8,7 @@ import {
   LogOut,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -24,9 +25,10 @@ const menuItems = [
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
+  const { signOut } = useAuth();
 
-  const handleLogout = () => {
-    localStorage.removeItem('greensmart_auth');
+  const handleLogout = async () => {
+    await signOut();
     navigate('/');
   };
 

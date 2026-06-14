@@ -1,10 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import DashboardLayout from './components/layout/DashboardLayout';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Lazy load pages for code splitting
 const LandingPage = lazy(() => import('./pages/LandingPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const PlantsPage = lazy(() => import('./pages/PlantsPage'));
@@ -25,10 +27,9 @@ function PageLoader() {
 
 // Auth guard
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = localStorage.getItem('greensmart_auth');
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
+  const { session, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  if (!session) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
@@ -80,33 +81,36 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
+        <AuthProvider>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
 
-            {/* Protected dashboard routes */}
-            <Route
-              path="/app"
-              element={
-                <ProtectedRoute>
-                  <DashboardLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="overview" replace />} />
-              <Route path="overview" element={<OverviewPage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
-              <Route path="plants" element={<PlantsPage />} />
-              <Route path="devices" element={<DevicesPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-            </Route>
+              {/* Protected dashboard routes */}
+              <Route
+                path="/app"
+                element={
+                  <ProtectedRoute>
+                    <DashboardLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="overview" replace />} />
+                <Route path="overview" element={<OverviewPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
+                <Route path="plants" element={<PlantsPage />} />
+                <Route path="devices" element={<DevicesPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
 
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
+              {/* Catch-all */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );
