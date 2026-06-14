@@ -37,6 +37,28 @@ export interface Plant {
   emoji: string;
 }
 
+export interface PlantRow {
+  id: string;
+  user_id: string;
+  name: string;
+  area: string;
+  min_moisture: number;
+  min_light: number;
+  note: string;
+  emoji: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlantInput {
+  name: string;
+  area: string;
+  min_moisture: number;
+  min_light: number;
+  note: string;
+  emoji: string;
+}
+
 export interface HistoryRecord {
   date: string;
   temperature: number;
